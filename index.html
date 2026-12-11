@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Insertion Sort: Interactive Demo</title>
+<style>
+:root{
+  --felt:#12343b; --felt-2:#0e2a30; --card:#f7f9fa; --ink:#14232a;
+  --key:#ffb703; --sorted:#8ecae6; --compare:#fb8500; --muted:#9fb8bd; --line:#2a5560;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--felt-2);color:#e8f1f2;font-family:Georgia,"Times New Roman",serif;line-height:1.55}
+h1,h2,button,label,.num,.mono{font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:24px 18px 48px}
+h1{font-size:clamp(1.8rem,4vw,2.6rem);margin:0 0 6px;letter-spacing:-.01em}
+.lede{max-width:62ch;color:var(--muted);margin:0 0 22px}
+.table{background:var(--felt);border:1px solid var(--line);border-radius:14px;padding:18px 14px 12px}
+#stage{position:relative;display:flex;gap:6px;align-items:flex-end;height:330px;padding-top:40px}
+.col{position:relative;flex:1;height:100%;min-width:0}
+.card{position:absolute;left:0;right:0;bottom:0;background:var(--card);color:var(--ink);border-radius:8px 8px 4px 4px;
+  display:flex;align-items:flex-start;justify-content:center;padding-top:6px;font-weight:700;font-size:clamp(.65rem,1.6vw,1rem);
+  border-bottom:5px solid transparent;transition:height .25s,transform .25s}
+.card.sorted{border-bottom-color:var(--sorted)}
+.card.cmp{background:#ffd9a8;border-bottom-color:var(--compare);transform:translateY(-6px)}
+.card.key{background:var(--key);transform:translateY(-34px);box-shadow:0 10px 18px rgba(0,0,0,.35)}
+.ghost{position:absolute;left:0;right:0;bottom:0;border:2px dashed var(--muted);border-radius:8px;opacity:.7}
+.done .card{background:#d8f0e0;border-bottom-color:#52b788}
+#msg{min-height:3.1em;margin:14px 2px 4px;font-size:1.05rem}
+.stats{display:flex;gap:22px;color:var(--muted);font-size:.9rem;margin:0 2px}
+.stats b{color:#fff;font-size:1.1rem}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0}
+button{background:var(--card);color:var(--ink);border:0;border-radius:8px;padding:9px 16px;font-size:.95rem;font-weight:700;cursor:pointer}
+button.alt{background:transparent;color:#e8f1f2;border:1px solid var(--line)}
+button:disabled{opacity:.4;cursor:default}
+button:hover:not(:disabled){filter:brightness(.92)}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+.settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-bottom:26px}
+.settings label{display:block;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+input[type=text]{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--felt);color:#fff;font-size:.95rem}
+input[type=range]{width:100%}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--felt);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+h2{font-size:1.1rem;margin:0 0 10px}
+pre{margin:0;font-size:.92rem;line-height:1.7;overflow-x:auto}
+pre span{display:block;padding:0 8px;border-left:3px solid transparent;white-space:pre}
+pre span.on{background:rgba(255,183,3,.16);border-left-color:var(--key)}
+.panel ul{margin:0;padding-left:1.1em;color:#cfe0e2}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <h1>Insertion sort, one card at a time</h1>
+  <p class="lede">It works like sorting a hand of playing cards: pick up the next card, slide larger cards to the right, and drop it into the gap. Press Play or step through it yourself.</p>
+
+  <section class="settings" aria-label="Settings">
+    <div>
+      <label for="custom">Your own numbers (comma separated, 2 to 20 values, 1 to 99)</label>
+      <input type="text" id="custom" value="34, 8, 51, 12, 27, 5, 43, 19">
+    </div>
+    <div>
+      <label for="size">Random array size: <span id="sizeV">10</span></label>
+      <input type="range" id="size" min="4" max="20" value="10">
+    </div>
+    <div>
+      <label for="speed">Speed: <span id="speedV">Medium</span></label>
+      <input type="range" id="speed" min="1" max="5" value="3">
+    </div>
+  </section>
+
+  <section class="table" aria-label="Visualisation">
+    <div id="stage" role="img" aria-label="Array being sorted"></div>
+    <div class="legend">
+      <span><i style="background:var(--key)"></i>Key being inserted</span>
+      <span><i style="background:#ffd9a8;border-bottom:3px solid var(--compare)"></i>Compared with key</span>
+      <span><i style="background:var(--card);border-bottom:3px solid var(--sorted)"></i>Sorted part</span>
+      <span><i style="border:2px dashed var(--muted)"></i>Gap for the key</span>
+    </div>
+    <p id="msg" aria-live="polite"></p>
+    <div class="stats"><span>Step <b id="sStep">0</b> / <b id="sTotal">0</b></span><span>Comparisons <b id="sCmp">0</b></span><span>Shifts <b id="sShift">0</b></span></div>
+  </section>
+
+  <div class="controls">
+    <button id="back" class="alt">Back</button>
+    <button id="play">Play</button>
+    <button id="next" class="alt">Step</button>
+    <button id="reset" class="alt">Restart</button>
+    <button id="apply">Use my numbers</button>
+    <button id="rand" class="alt">New random array</button>
+  </div>
+
+  <div class="grid">
+    <section class="panel">
+      <h2>Pseudocode</h2>
+<pre id="code"><span>for i = 1 to n - 1</span><span>    key = A[i]</span><span>    j = i - 1</span><span>    while j >= 0 and A[j] > key</span><span>        A[j + 1] = A[j]</span><span>        j = j - 1</span><span>    A[j + 1] = key</span></pre>
+    </section>
+    <section class="panel">
+      <h2>Good to know</h2>
+      <ul>
+        <li>Best case (already sorted): O(n) comparisons.</li>
+        <li>Average and worst case (reversed): O(n²).</li>
+        <li>Extra memory: O(1), it sorts in place.</li>
+        <li>Stable: equal values keep their original order.</li>
+        <li>Fast on small or nearly sorted data, which is why many library sorts use it for small chunks.</li>
+      </ul>
+    </section>
+  </div>
+</main>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const stage=$('stage'), msg=$('msg'), lines=[...document.querySelectorAll('#code span')];
+  let arr=[], steps=[], pos=0, timer=null;
+  const delays=[1400,950,600,320,130], names=['Very slow','Slow','Medium','Fast','Very fast'];
+
+  // Build every step up front so the demo can move forwards and backwards.
+  function build(a){
+    a=a.slice(); const s=[]; let c=0, sh=0;
+    const snap=o=>s.push(Object.assign({arr:a.slice(),hole:-1,key:null,cmp:-1,sortedTo:-1,c,sh,line:-1,done:false,msg:''},o));
+    snap({msg:'Start. The first card ('+a[0]+') is a sorted hand of one. Press Play or Step.',sortedTo:0});
+    for(let i=1;i<a.length;i++){
+      const key=a[i];
+      snap({hole:i,key,sortedTo:i-1,line:1,msg:'Pick up the next card, key = '+key+'. Everything left of it is already sorted.'});
+      let j=i-1;
+      while(j>=0){
+        c++;
+        snap({hole:j+1,key,cmp:j,sortedTo:i-1,line:3,msg:'Compare '+a[j]+' with the key '+key+': '+(a[j]>key?a[j]+' is larger, so it moves right.':a[j]+' is not larger, so the key stays here.')});
+        if(a[j]>key){ a[j+1]=a[j]; sh++; snap({hole:j,key,sortedTo:i-1,line:4,msg:'Shift '+a[j+1]+' one place to the right. The gap moves left.'}); j--; }
+        else break;
+      }
+      a[j+1]=key;
+      snap({sortedTo:i,line:6,msg:'Insert '+key+' at position '+(j+1)+'. The sorted part now has '+(i+1)+' cards.'});
+    }
+    snap({sortedTo:a.length-1,done:true,msg:'Sorted! '+c+' comparisons and '+sh+' shifts for '+a.length+' numbers.'});
+    return s;
+  }
+
+  function render(){
+    const st=steps[pos], max=Math.max(...arr,1);
+    const h=v=>60+(v/max)*220;
+    stage.className=st.done?'done':'';
+    stage.innerHTML='';
+    st.arr.forEach((v,i)=>{
+      const col=document.createElement('div'); col.className='col';
+      if(i===st.hole){
+        const g=document.createElement('div'); g.className='ghost'; g.style.height=h(st.key)+'px';
+        const k=document.createElement('div'); k.className='card key'; k.style.height=h(st.key)+'px'; k.textContent=st.key;
+        col.append(g,k);
+      } else {
+        const d=document.createElement('div'); d.className='card'+(i===st.cmp?' cmp':(i<=st.sortedTo?' sorted':''));
+        d.style.height=h(v)+'px'; d.textContent=v; col.append(d);
+      }
+      stage.append(col);
+    });
+    msg.textContent=st.msg;
+    lines.forEach((l,i)=>l.classList.toggle('on',i===st.line||(st.line===3&&i===3)));
+    $('sStep').textContent=pos; $('sTotal').textContent=steps.length-1;
+    $('sCmp').textContent=st.c; $('sShift').textContent=st.sh;
+    $('back').disabled=pos===0; $('next').disabled=pos===steps.length-1;
+    $('play').textContent=timer?'Pause':(pos===steps.length-1?'Replay':'Play');
+    stage.setAttribute('aria-label','Array: '+st.arr.join(', '));
+  }
+
+  function stop(){ clearInterval(timer); timer=null; }
+  function tick(){ if(pos<steps.length-1){pos++;render();} else {stop();render();} }
+  function play(){
+    if(timer){stop();render();return;}
+    if(pos===steps.length-1) pos=0;
+    timer=setInterval(tick,delays[$('speed').value-1]); render();
+  }
+  function load(a){ stop(); arr=a; steps=build(a); pos=0; render(); }
+
+  function parse(){
+    const n=$('custom').value.split(/[\s,]+/).filter(Boolean).map(Number);
+    if(n.length<2||n.length>20||n.some(x=>!Number.isInteger(x)||x<1||x>99)){
+      msg.textContent='Enter 2 to 20 whole numbers between 1 and 99, separated by commas.'; return null;
+    }
+    return n;
+  }
+  function randomArr(){
+    const n=+$('size').value, a=[];
+    for(let i=0;i<n;i++) a.push(1+Math.floor(Math.random()*99));
+    return a;
+  }
+
+  $('play').onclick=play;
+  $('next').onclick=()=>{stop();if(pos<steps.length-1)pos++;render();};
+  $('back').onclick=()=>{stop();if(pos>0)pos--;render();};
+  $('reset').onclick=()=>{stop();pos=0;render();};
+  $('apply').onclick=()=>{const n=parse(); if(n) load(n);};
+  $('rand').onclick=()=>{const a=randomArr(); $('custom').value=a.join(', '); load(a);};
+  $('size').oninput=e=>{$('sizeV').textContent=e.target.value; $('rand').click();};
+  $('speed').oninput=e=>{
+    $('speedV').textContent=names[e.target.value-1];
+    if(timer){stop();play();}
+  };
+  document.addEventListener('keydown',e=>{
+    if(e.target.tagName==='INPUT'&&e.target.type==='text')return;
+    if(e.key==='ArrowRight')$('next').click();
+    if(e.key==='ArrowLeft')$('back').click();
+    if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();play();}
+  });
+
+  load(parse()||[34,8,51,12,27,5,43,19]);
+})();
+</script>
+</body>
+</html>
